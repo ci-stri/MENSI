@@ -279,3 +279,8 @@ input[type="number"] { font: inherit; color: var(--tinte); background: var(--wei
 .stern-knopf.an svg { fill: var(--beere); color: var(--beere); }
 .vorlage .text small { display: block; font-size: 12px; font-weight: 400; color: var(--tinte-weich); }
 .haupt.ruhig .notiz { cursor: pointer; }
+
+/* Eingabefelder mit sichtbarer Beschriftung (der Platzhalter verschwindet beim Tippen) */
+label.beschriftet { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tinte-weich); }
+label.beschriftet input { color: var(--tinte); font-size: 16px; }
+.vorlage label.zeile { font-size: 13px; color: var(--tinte-weich); }

@@ -239,14 +239,17 @@ export function initMediAnsicht(melde) {
         });
         kopf.appendChild(weg);
       }
+      const notizFeld = el('label', 'beschriftet', 'Notiz');
       const notiz = el('input');
       notiz.type = 'text';
-      notiz.placeholder = 'Notiz, z. B. bei starken Krämpfen';
-      notiz.setAttribute('aria-label', `Notiz zu ${name}`);
+      notiz.placeholder = 'z. B. bei starken Krämpfen';
+      notizFeld.appendChild(notiz);
       notiz.value = infoVon(info, name).notiz ?? '';
       notiz.addEventListener('change', () => aendereInfo(name, { notiz: notiz.value.trim() }).then(zeichnePlan));
       const form = formAuswahl(infoVon(info, name).form, (f) => aendereInfo(name, { form: f }).then(zeichnePlan), `Form von ${name}`);
-      karte.append(kopf, form, notiz);
+      const formFeld = el('label', 'zeile mitte', 'Form ');
+      formFeld.appendChild(form);
+      karte.append(kopf, formFeld, notizFeld);
       box.appendChild(karte);
     }
     if (!namen.length) box.appendChild(el('p', '', 'Die Liste ist leer.'));

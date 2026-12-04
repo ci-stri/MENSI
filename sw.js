@@ -1,6 +1,6 @@
 // Offline-Betrieb: Netz zuerst (damit Updates sofort ankommen), sonst aus dem Zwischenspeicher.
 // Neue Dateien der App hier eintragen und VERSION erhöhen.
-const VERSION = 'mensi-14';
+const VERSION = 'mensi-15';
 const DATEIEN = [
   './',
   'index.html',

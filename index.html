@@ -158,9 +158,13 @@
         <button class="breit" id="plan-auf" aria-expanded="false">+ Regelmäßiges Medikament</button>
         <div class="feld" id="taeglich-neu" hidden>
           <div class="pillen" id="vorlagen-taeglich"></div>
-          <input type="text" id="neu-name" placeholder="Name und Dosis" aria-label="Name und Dosis" autocomplete="off">
+          <label class="beschriftet">Name und Dosis
+            <input type="text" id="neu-name" placeholder="z. B. Magnesium 300 mg" autocomplete="off">
+          </label>
           <label class="zeile mitte">Form <select id="neu-form"></select></label>
-          <input type="text" id="neu-notiz" placeholder="Notiz (optional), z. B. nach dem Essen" aria-label="Notiz zum Medikament" autocomplete="off">
+          <label class="beschriftet">Notiz (optional), erscheint bei jeder Einnahme
+            <input type="text" id="neu-notiz" placeholder="z. B. nach dem Essen" autocomplete="off">
+          </label>
           <h3>Wie oft?</h3>
           <div class="pillen wahl" id="neu-rhythmus" role="group" aria-label="Wie oft">
             <button data-rhythmus="taeglich" class="an" aria-pressed="true">Täglich</button>
