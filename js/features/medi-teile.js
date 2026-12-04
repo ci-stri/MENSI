@@ -10,7 +10,8 @@ export function el(tag, klasse, text) {
 
 const SONSTIGES = '__sonstiges';
 
-// Auswahlfeld für die Form. „Sonstiges …" fragt in einem Fenster nach einer eigenen Form.
+// Auswahlfeld für die Form. „Sonstiges …" öffnet direkt darunter ein Eingabefeld für eine eigene Form
+// (kein Systemfenster, das in Homescreen-Apps blockiert sein kann).
 // Ein eigener oder unbekannter gespeicherter Wert bleibt wählbar.
 export function formAuswahl(wert, beiAenderung, beschriftung) {
   const s = el('select');
@@ -25,13 +26,38 @@ export function formAuswahl(wert, beiAenderung, beschriftung) {
   if (wert) eigene(wert);
   s.value = wert || '';
   let vorher = s.value;
+  let eingabe = null;
+
+  function uebernimm() {
+    const text = eingabe.value.trim();
+    eingabe.closest('.eigene-form').remove();
+    eingabe = null;
+    if (!text) { s.value = vorher; return; }
+    eigene(text);
+    s.value = text;
+    vorher = text;
+    if (beiAenderung) beiAenderung(text);
+  }
+
   s.addEventListener('change', () => {
     if (s.value === SONSTIGES) {
-      const text = (window.prompt('Welche Form hat das Medikament?', '') || '').trim();
-      if (!text) { s.value = vorher; return; }
-      eigene(text);
-      s.value = text;
+      if (eingabe) return;
+      const reihe = el('div', 'reihe eigene-form');
+      eingabe = el('input');
+      eingabe.type = 'text';
+      eingabe.placeholder = 'Welche Form? z. B. Brausetablette';
+      eingabe.setAttribute('aria-label', 'Eigene Form');
+      const ok = el('button', 'bearb', 'OK');
+      ok.type = 'button';
+      ok.addEventListener('click', uebernimm);
+      eingabe.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); uebernimm(); } });
+      reihe.append(eingabe, ok);
+      // Unter der Zeile mit dem Auswahlfeld einfügen.
+      (s.closest('label') || s).after(reihe);
+      eingabe.focus();
+      return;
     }
+    if (eingabe) { eingabe.closest('.eigene-form').remove(); eingabe = null; }
     vorher = s.value;
     if (beiAenderung) beiAenderung(s.value);
   });

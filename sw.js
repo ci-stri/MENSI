@@ -1,6 +1,6 @@
 // Offline-Betrieb: Netz zuerst (damit Updates sofort ankommen), sonst aus dem Zwischenspeicher.
 // Neue Dateien der App hier eintragen und VERSION erhöhen.
-const VERSION = 'mensi-15';
+const VERSION = 'mensi-16';
 const DATEIEN = [
   './',
   'index.html',
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
   const anfrage = e.request;
   if (anfrage.method !== 'GET' || new URL(anfrage.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(anfrage)
+    // no-cache: immer beim Server nachfragen, damit nach einem Update keine alten und neuen Dateien gemischt werden.
+    fetch(anfrage, { cache: 'no-cache' })
       .then((antwort) => {
         if (antwort.ok) {
           const kopie = antwort.clone();

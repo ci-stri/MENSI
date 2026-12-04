@@ -120,6 +120,7 @@ export function initMediAnsicht(melde) {
         const i = infoVon(info, name);
         $('neu-name').value = name;
         $('neu-notiz').value = i.notiz || '';
+        for (const e of $('taeglich-neu').querySelectorAll('.eigene-form')) e.remove();
         neuForm.replaceWith(neuForm = formAuswahl(i.form || '', null, 'Form des Medikaments'));
       });
       box.appendChild(b);
@@ -131,6 +132,7 @@ export function initMediAnsicht(melde) {
   neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
 
   function leereFormular() {
+    for (const e of $('taeglich-neu').querySelectorAll('.eigene-form')) e.remove();
     $('neu-name').value = '';
     $('neu-notiz').value = '';
     neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
