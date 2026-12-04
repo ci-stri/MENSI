@@ -18,11 +18,21 @@ export function istSicherung(daten) {
     && Array.isArray(daten.medikamente) && Array.isArray(daten.einstellungen));
 }
 
-// Spielt eine Sicherung ein. Einträge der Sicherung ersetzen gleiche Tage in der App, andere Tage bleiben.
+// Welche Tage einer Sicherung übernommen werden: Tage, die es in der App noch nicht gibt,
+// und Tage, die in der Sicherung neuer sind. Neuere Einträge in der App werden nie überschrieben.
+export function zuUebernehmen(sicherungsTage, appTage) {
+  const vorhanden = new Map(appTage.map((t) => [t.datum, t]));
+  return sicherungsTage.filter((t) => {
+    const app = vorhanden.get(t.datum);
+    return !app || (t.geaendert || '') > (app.geaendert || '');
+  });
+}
+
 export async function spieleEin(daten) {
   if (!istSicherung(daten)) throw new Error('Keine gültige MENSI-Sicherung');
-  for (const t of daten.tage) await lege('tage', t);
+  const tage = zuUebernehmen(daten.tage, await alle('tage'));
+  for (const t of tage) await lege('tage', t);
   for (const m of daten.medikamente) await lege('medikamente', m);
-  for (const e of daten.einstellungen) await lege('einstellungen', e);
-  return { tage: daten.tage.length, medikamente: daten.medikamente.length };
+  for (const e of daten.einstellungen) if (e.schluessel !== 'letzteSicherung') await lege('einstellungen', e);
+  return { tage: tage.length, uebersprungen: daten.tage.length - tage.length, medikamente: daten.medikamente.length };
 }

@@ -68,15 +68,27 @@ export function neuerHealthLeser() {
 }
 
 // Trägt die Health-Angaben in ein Tagesdokument ein, ohne vorhandene MENSI-Einträge zu überschreiben.
-// Gibt das neue Dokument zurück oder null, wenn sich nichts ändert.
+// tag.health merkt, was aus Health schon einmal übernommen wurde: Was danach in MENSI gelöscht
+// oder geändert wurde, kommt bei einem erneuten Import nicht zurück.
+// Gibt das neue Dokument zurück oder null, wenn sich nichts ändert; neu: ob Angaben dazugekommen sind.
 export function uebernimm(tag, health, leererSchmerz) {
+  const schon = { blutung: false, schmerz: false, symptome: [], ...(tag.health || {}) };
   const neu = { ...tag };
-  let geaendert = false;
-  if (health.blutung && !tag.blutung) { neu.blutung = health.blutung; geaendert = true; }
-  if (health.schmerz && !tag.schmerz) { neu.schmerz = { ...leererSchmerz(), ohneStaerke: true }; geaendert = true; }
-  const fehlend = health.symptome.filter((s) => !(tag.symptome || []).includes(s));
-  if (fehlend.length) { neu.symptome = [...(tag.symptome || []), ...fehlend]; geaendert = true; }
-  return geaendert ? neu : null;
+  let angaben = false;
+  if (health.blutung && !tag.blutung && !schon.blutung) { neu.blutung = health.blutung; angaben = true; }
+  if (health.schmerz && !tag.schmerz && !schon.schmerz) { neu.schmerz = { ...leererSchmerz(), ohneStaerke: true }; angaben = true; }
+  const eigene = tag.symptome || [];
+  const fehlend = health.symptome.filter((s) => !eigene.includes(s) && !schon.symptome.includes(s));
+  if (fehlend.length) { neu.symptome = [...eigene, ...fehlend]; angaben = true; }
+  const merk = {
+    blutung: schon.blutung || Boolean(health.blutung),
+    schmerz: schon.schmerz || Boolean(health.schmerz),
+    symptome: [...schon.symptome, ...health.symptome.filter((s) => !schon.symptome.includes(s))],
+  };
+  const merkNeu = merk.blutung !== schon.blutung || merk.schmerz !== schon.schmerz || merk.symptome.length !== schon.symptome.length;
+  if (!angaben && !merkNeu) return null;
+  neu.health = merk;
+  return Object.defineProperty(neu, 'neu', { value: angaben, enumerable: false });
 }
 
 export function zaehle(tage) {

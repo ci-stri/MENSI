@@ -27,7 +27,11 @@ function vorgang(speicher, modus, aktion) {
   return oeffne().then((db) => new Promise((fertig, fehler) => {
     const t = db.transaction(speicher, modus);
     const anfrage = aktion(t.objectStore(speicher));
-    t.oncomplete = () => fertig(anfrage ? anfrage.result : undefined);
+    t.oncomplete = () => {
+      // Jede gespeicherte Änderung melden (z. B. damit die Sicherungsdatei aktuell bleibt).
+      if (modus === 'readwrite' && typeof document !== 'undefined') document.dispatchEvent(new Event('mensi:gespeichert'));
+      fertig(anfrage ? anfrage.result : undefined);
+    };
     t.onerror = () => fehler(t.error);
     t.onabort = () => fehler(t.error);
   }));

@@ -26,7 +26,7 @@
 
       <section class="karte gelb" aria-labelledby="t-schmerz">
         <div class="zeile">
-          <h2 id="t-schmerz">Wie stark war<br>der Schmerz?</h2>
+          <h2 id="t-schmerz">Wie stark waren die Unterleibs&shy;schmerzen?</h2>
           <span class="wert" id="schmerz-wert" aria-live="polite">–</span>
         </div>
         <div class="skala" id="skala" role="group" aria-label="Schmerzstärke 1 bis 10"></div>
@@ -35,7 +35,7 @@
       </section>
 
       <section class="karte hell" id="schmerz-details" aria-labelledby="t-zeit">
-        <h3 id="t-zeit">Wann war es am stärksten?</h3>
+        <h3 id="t-zeit">Wann waren die Unterleibsschmerzen am stärksten?</h3>
         <div class="pillen gleich" id="tageszeiten" role="group" aria-labelledby="t-zeit">
           <button data-zeit="morgens">Morgens</button>
           <button data-zeit="mittags">Mittags</button>
@@ -43,7 +43,7 @@
           <button data-zeit="nachts">Nachts</button>
         </div>
         <div class="zeile mitte">
-          <h3>Dauer insgesamt</h3>
+          <h3>Wie lange insgesamt?</h3>
           <div class="zaehler">
             <button class="rund" id="dauer-minus" aria-label="Eine Stunde weniger">−</button>
             <output id="dauer">offen</output>
@@ -71,14 +71,25 @@
           <button class="bearb" id="medi-edit" aria-pressed="false">Bearbeiten</button>
         </div>
 
-        <h3 class="unter">Täglich</h3>
+        <h3 class="unter">Regelmäßig</h3>
         <div class="liste" id="taeglich"></div>
         <div class="feld" id="taeglich-neu" hidden>
-          <h3>Tägliches Medikament hinzufügen</h3>
+          <h3>Regelmäßiges Medikament hinzufügen</h3>
           <div class="pillen" id="vorlagen-taeglich"></div>
           <input type="text" id="neu-name" placeholder="Name und Dosis" aria-label="Name und Dosis" autocomplete="off">
+          <label class="zeile mitte">Form <select id="neu-form" aria-label="Form des Medikaments"></select></label>
           <input type="text" id="neu-notiz" placeholder="Notiz (optional), z. B. nach dem Essen" aria-label="Notiz zum Medikament" autocomplete="off">
+          <div class="pillen" id="neu-rhythmus" role="group" aria-label="Wie oft">
+            <button data-rhythmus="taeglich" class="an" aria-pressed="true">Täglich</button>
+            <button data-rhythmus="intervall" aria-pressed="false">Alle … Tage</button>
+            <button data-rhythmus="wochentage" aria-pressed="false">Bestimmte Wochentage</button>
+          </div>
+          <label class="zeile mitte" id="neu-intervall-zeile" hidden>Alle <input type="number" id="neu-intervall" min="2" max="60" value="2" inputmode="numeric"> Tage</label>
+          <div class="pillen gleich7" id="neu-wochentage" role="group" aria-label="Wochentage" hidden>
+            <button data-tag="1">Mo</button><button data-tag="2">Di</button><button data-tag="3">Mi</button><button data-tag="4">Do</button><button data-tag="5">Fr</button><button data-tag="6">Sa</button><button data-tag="0">So</button>
+          </div>
           <label class="zeile mitte">Uhrzeit der Einnahme <input type="time" id="neu-zeit" value="08:00"></label>
+          <p>Mehrmals am Tag? Für jede Uhrzeit einmal hinzufügen.</p>
           <label class="haekchen"><input type="checkbox" id="neu-wecker" checked> An die Einnahme erinnern</label>
           <button class="breit dunkel" id="neu-ok">Hinzufügen</button>
           <button class="breit" id="kalender-ok">Erinnerungen in den Kalender übernehmen</button>
@@ -92,6 +103,7 @@
         <div class="feld" id="spontan-neu" hidden>
           <p id="vorlagen-hinweis" hidden>Das × löscht ein Medikament aus dieser Liste. Bereits eingetragene Einnahmen bleiben erhalten.</p>
           <div class="pillen" id="vorlagen-spontan"></div>
+          <button class="mehr" id="vorlagen-mehr" aria-expanded="false" hidden></button>
           <div class="reihe">
             <input type="text" id="sp-name" placeholder="Anderes: Name und Dosis" aria-label="Anderes Medikament, Name und Dosis" autocomplete="off">
             <button class="bearb" id="sp-ok">Eintragen</button>
@@ -128,6 +140,7 @@
       </section>
 
       <button class="breit dunkel gross" id="sichern">In iCloud sichern</button>
+      <p class="klein mitte-text">Im Teilen-Menü „In Dateien sichern" und dann iCloud Drive wählen.</p>
       <p class="klein mitte-text" id="sichern-stand"></p>
     </div>
 
@@ -146,10 +159,17 @@
           <span><i class="probe b-stark"></i> stark</span>
           <span><b class="zahl">7</b> stärkster Schmerz</span>
           <span><i class="punkt"></i> Symptome</span>
-          <span><i class="m-rot"></i> tägliches Medikament genommen</span>
+          <span><i class="m-rot"></i> regelmäßiges Medikament genommen</span>
           <span><i class="m-blau"></i> Bedarfsmedikament</span>
         </p>
-        <p class="klein">Ein Punkt pro Medikament: drei genommene tägliche Medikamente ergeben drei rote Punkte.</p>
+        <p class="klein">Ein Punkt pro Medikament: drei genommene regelmäßige Medikamente ergeben drei rote Punkte.</p>
+      </section>
+      <section class="karte gelb" id="tag-kurz" aria-live="polite">
+        <div class="zeile mitte">
+          <h3 id="kurz-titel"></h3>
+          <button class="bearb" id="kurz-oeffnen">Öffnen</button>
+        </div>
+        <dl class="kurz" id="kurz-liste"></dl>
       </section>
       <section class="karte rosa" aria-labelledby="t-zyklus">
         <h3 id="t-zyklus">Zyklus</h3>
@@ -162,13 +182,13 @@
     <div class="ansicht" id="ansicht-medikamente" hidden>
       <header class="kopf einzeln"><div class="datum"><small>Übersicht</small><strong>Medikamente</strong></div></header>
       <section class="karte salbei" aria-labelledby="t-plan">
-        <h3 id="t-plan">Täglicher Plan</h3>
+        <h3 id="t-plan">Regelmäßige Einnahme</h3>
         <div class="liste" id="plan"></div>
-        <p>Neue tägliche Medikamente: unter „Heute" bei Medikamente auf „Bearbeiten".</p>
+        <p>Neue regelmäßige Medikamente: unter „Heute" bei Medikamente auf „Bearbeiten".</p>
       </section>
       <section class="karte hell" aria-labelledby="t-vorlagen">
         <h3 id="t-vorlagen">Medikamente für einzelne Einnahmen</h3>
-        <p>Stern: steht in der Liste oben. Notiz: erscheint im Knopf und wird bei jeder Einnahme mit eingetragen.</p>
+        <p>Stern: wird bei „+ Einzelne Einnahme" direkt angezeigt, die übrigen über „Weitere". Form und Notiz gehören zum Medikament und erscheinen bei jeder Einnahme wieder.</p>
         <div class="liste" id="vorlagen-liste"></div>
       </section>
       <section class="karte hell" aria-labelledby="t-verlauf">
@@ -198,7 +218,7 @@
       </section>
       <section class="karte hell" aria-labelledby="t-sicherung">
         <h3 id="t-sicherung">Datensicherung</h3>
-        <p>Die Sicherung ist eine Datei mit allen Einträgen. Sie heißt immer gleich, damit sie in iCloud Drive die vorige ersetzt.</p>
+        <p>Die Sicherung ist eine Datei mit allen Einträgen. Sie heißt immer gleich, damit sie in iCloud Drive die vorige ersetzt. Im Teilen-Menü „In Dateien sichern" wählen.</p>
         <button class="breit dunkel" id="sichern-export">In iCloud sichern</button>
         <button class="breit rand" id="einspielen-ok">Sicherung einspielen</button>
         <input type="file" id="einspielen-datei" accept=".json,application/json" hidden>
@@ -206,9 +226,10 @@
       </section>
       <section class="karte hell" aria-labelledby="t-import">
         <h3 id="t-import">Bisherige Einträge aus Health</h3>
-        <p>Übernimmt Blutung, Unterleibsschmerz und Symptome aus der Datei „Export.xml" des Health-Exports. Vorhandene MENSI-Einträge bleiben unverändert.</p>
+        <p>Übernimmt Blutung, Unterleibsschmerz und Symptome aus dem Health-Export: in Health auf das Profilbild, „Alle Gesundheitsdaten exportieren", dann „In Dateien sichern". Hier die Datei „Export.zip" wählen (oder die entpackte „Export.xml").</p>
+        <p>Vorhandene MENSI-Einträge werden nie gelöscht oder überschrieben, es kommt nur hinzu, was fehlt. Was einmal übernommen und danach in MENSI geändert wurde, bleibt bei einem erneuten Import so.</p>
         <button class="breit rand" id="import-ok">Datei auswählen</button>
-        <input type="file" id="import-datei" accept=".xml,text/xml,application/xml" hidden>
+        <input type="file" id="import-datei" hidden>
         <p id="import-status" aria-live="polite"></p>
       </section>
     </div>

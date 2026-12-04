@@ -1,12 +1,45 @@
 // Kalender-Ansicht: Monatsraster mit Blutung, stärkstem Schmerz und Symptomen, dazu die Zyklusübersicht.
 import { alle } from '../db.js';
 import { tagesSchluessel } from '../logik.js';
-import { periodenStarts, zyklusLaengen, alsDatum, tageZwischen } from '../bericht.js';
+import { periodenStarts, zyklusLaengen, alsDatum, tageZwischen, tagesKurzfassung } from '../bericht.js';
 
 export function initMonat(waehleTag) {
   const $ = (id) => document.getElementById(id);
   let monat = new Date();
   let tage = [];
+  let gewaehlt = tagesSchluessel(new Date());
+
+  // Kurzfassung des gewählten Tages unter dem Kalender; „Öffnen" zeigt alle Angaben zum Bearbeiten.
+  function zeichneKurz() {
+    const tag = tage.find((t) => t.datum === gewaehlt);
+    const d = alsDatum(gewaehlt);
+    $('kurz-titel').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    const liste = $('kurz-liste');
+    liste.textContent = '';
+    const zeilen = tagesKurzfassung(tag);
+    for (const [name, wert] of zeilen) {
+      const z = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = name;
+      const dd = document.createElement('dd');
+      dd.textContent = wert;
+      z.append(dt, dd);
+      liste.appendChild(z);
+    }
+    if (!zeilen.length) {
+      const leer = document.createElement('div');
+      const dd = document.createElement('dd');
+      dd.textContent = 'Noch nichts eingetragen.';
+      leer.appendChild(dd);
+      liste.appendChild(leer);
+    }
+    $('kurz-oeffnen').textContent = zeilen.length ? 'Öffnen' : 'Eintragen';
+    for (const b of $('monat').querySelectorAll('.zelle')) {
+      const an = b.dataset.datum === gewaehlt;
+      b.classList.toggle('gewaehlt', an);
+      b.setAttribute('aria-pressed', an);
+    }
+  }
 
   function zeichne() {
     const jahr = monat.getFullYear();
@@ -33,6 +66,7 @@ export function initMonat(waehleTag) {
       const tag = nachDatum.get(datum);
       const b = document.createElement('button');
       b.className = 'zelle';
+      b.dataset.datum = datum;
       b.disabled = datum > heute;
       const teile = [d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })];
       const nr = document.createElement('span');
@@ -69,9 +103,11 @@ export function initMonat(waehleTag) {
         if (bedarf) teile.push(bedarf === 1 ? '1 Bedarfsmedikament' : `${bedarf} Bedarfsmedikamente`);
       }
       b.setAttribute('aria-label', teile.join(', '));
-      b.addEventListener('click', () => waehleTag(d));
+      b.addEventListener('click', () => { gewaehlt = datum; zeichneKurz(); });
       box.appendChild(b);
     }
+
+    zeichneKurz();
 
     const laengen = zyklusLaengen(starts);
     const letzte = laengen.slice(-6);
@@ -100,12 +136,14 @@ export function initMonat(waehleTag) {
     });
   }
 
+  $('kurz-oeffnen').addEventListener('click', () => waehleTag(alsDatum(gewaehlt)));
   $('monat-zurueck').addEventListener('click', () => { monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); zeichne(); });
   $('monat-vor').addEventListener('click', () => { monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); zeichne(); });
 
   return {
     async zeige(datum) {
       monat = new Date(datum.getFullYear(), datum.getMonth(), 1);
+      gewaehlt = tagesSchluessel(datum);
       try {
         tage = await alle('tage');
       } catch (fehler) {

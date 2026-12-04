@@ -97,3 +97,61 @@ export function favoritenZuerst(vorlagen, favoriten) {
   const istFavorit = (v) => favoriten.includes(v);
   return [...vorlagen.filter(istFavorit), ...vorlagen.filter((v) => !istFavorit(v))];
 }
+
+// Darreichungsform: wird pro Medikament (nach Namen) gemerkt.
+export const FORMEN = ['Tablette', 'Kapsel', 'Saft', 'Tropfen', 'Pulver', 'Zäpfchen', 'Spray', 'Pflaster', 'Spritze', 'Creme'];
+export const WOCHENTAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+const ausSchluessel = (s) => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t); };
+
+// Rhythmus eines regelmäßigen Medikaments. Ohne Angabe (ältere Einträge): täglich.
+// { art: 'taeglich' } | { art: 'intervall', tage: N } (ab Starttag alle N Tage) | { art: 'wochentage', tage: [0..6] } (0 = Sonntag)
+export function faelligAm(m, tag) {
+  if (!aktivAm(m, tag)) return false;
+  const r = m.rhythmus || { art: 'taeglich' };
+  if (r.art === 'intervall') {
+    const abstand = Math.round((ausSchluessel(tag) - ausSchluessel(m.von)) / 86400000);
+    return abstand % Math.max(1, r.tage) === 0;
+  }
+  if (r.art === 'wochentage') return r.tage.includes(ausSchluessel(tag).getDay());
+  return true;
+}
+
+export function rhythmusText(r) {
+  if (!r || r.art === 'taeglich') return 'täglich';
+  if (r.art === 'intervall') return r.tage === 2 ? 'jeden 2. Tag' : `alle ${r.tage} Tage`;
+  const montagZuerst = [1, 2, 3, 4, 5, 6, 0].filter((t) => r.tage.includes(t));
+  return montagZuerst.map((t) => WOCHENTAGE_KURZ[t]).join(', ');
+}
+
+export function zeitText(d) {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Uhrzeit einer neuen Einnahme: am heutigen Tag die aktuelle Uhrzeit, an früheren Tagen die geplante (oder leer).
+export function vorgabeZeit(tag, jetzt = new Date(), geplant = '') {
+  return tag === tagesSchluessel(jetzt) ? zeitText(jetzt) : geplant;
+}
+
+// Angaben zu einem Medikament (Notiz, Form), nach Namen gemerkt, unabhängig von Groß-/Kleinschreibung.
+export const infoSchluessel = (name) => name.trim().toLowerCase();
+export const infoVon = (info, name) => info[infoSchluessel(name)] || {};
+export function mitInfo(info, name, aenderung) {
+  const k = infoSchluessel(name);
+  return { ...info, [k]: { ...info[k], ...aenderung } };
+}
+// Erste Fassung der Angaben aus den früheren Notizen (Vorlagen und tägliche Medikamente).
+export function baueMedInfo(vorlagenNotizen, medikamente) {
+  let info = {};
+  for (const m of medikamente) if (m.notiz) info = mitInfo(info, m.name, { notiz: m.notiz });
+  for (const [name, notiz] of Object.entries(vorlagenNotizen || {})) if (notiz) info = mitInfo(info, name, { notiz });
+  return info;
+}
+
+// Einzelne Einnahmen: nur Favoriten zeigen, solange es welche gibt; der Rest auf Wunsch.
+export function sichtbareVorlagen(vorlagen, favoriten, alleZeigen) {
+  const sortiert = favoritenZuerst(vorlagen, favoriten);
+  const favs = sortiert.filter((v) => favoriten.includes(v));
+  if (alleZeigen || !favs.length) return { liste: sortiert, versteckt: 0 };
+  return { liste: favs, versteckt: sortiert.length - favs.length };
+}

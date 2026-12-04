@@ -234,3 +234,31 @@ body.vorschau #druck { display: block; width: 190mm; background: #fff; padding: 
   #druck { display: block; }
 }
 .pillen button small { display: block; font-size: 12px; font-weight: 400; color: var(--tinte-weich); text-align: left; }
+
+/* Gekürzte Notizen: eine Zeile mit „…", Antippen zeigt den ganzen Text */
+.haupt .notiz, .pillen .paar .name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.haupt .text { display: flex; flex-direction: column; overflow: hidden; }
+.haupt .notiz { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--tinte) 35%, transparent); text-underline-offset: 3px; }
+.haupt .notiz.voll { white-space: normal; text-decoration: none; }
+.pillen .paar .name { max-width: 100%; overflow: hidden; }
+.pillen .paar .name small { display: block; max-width: 22ch; }
+
+/* Uhrzeit der Einnahme neben dem Medikament */
+input.uhr { flex: none; width: 96px; padding-inline: 8px; font-variant-numeric: tabular-nums; text-align: center; }
+div.unterzeile { margin: -2px 0 4px 20px; display: flex; flex-direction: column; gap: 6px; }
+div.unterzeile input { font-size: 15px; min-height: 40px; padding-block: 8px; }
+select { font: inherit; color: var(--tinte); background: var(--weiss); border: 0; border-radius: 14px; padding: 10px 12px; min-height: 44px; min-width: 0; -webkit-appearance: none; appearance: none; }
+select:focus-visible { outline: 3px solid var(--beere); outline-offset: 2px; }
+.vorlage select { background: var(--creme); align-self: flex-start; }
+input[type="number"] { font: inherit; color: var(--tinte); background: var(--weiss); border: 0; border-radius: 14px; padding: 10px 12px; min-height: 44px; width: 5.5em; text-align: center; }
+.gleich7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.gleich7 button { padding-inline: 0; }
+.mehr { align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 8px 2px; min-height: 40px; }
+
+/* Kalender: gewählter Tag und Kurzfassung */
+.zelle.gewaehlt { box-shadow: inset 0 0 0 3px var(--beere); }
+.kurz { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.kurz div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
+.kurz div:has(> dd:only-child) { grid-template-columns: 1fr; }
+.kurz dt { color: var(--tinte-weich); }
+.kurz dd { margin: 0; overflow-wrap: anywhere; }

@@ -25,7 +25,7 @@ function feld(y1, b1, y2, b2, x1 = 43, x2 = 97) {
   const m = (x1 + x2) / 2;
   return ['path', { d: `M${x1},${y1} Q${m},${y1 + 2 * b1} ${x2},${y1} L${x2},${y2} Q${m},${y2 + 2 * b2} ${x1},${y2} Z` }];
 }
-const UNTERBAUCH = feld(112, 3, 147, 9);
+const UNTERBAUCH = feld(112, 3, 136, 6);
 // Felder mit teil zeigen nur den Ausschnitt ihrer Grundform zwischen zwei x-Werten (rechts / Mitte / links).
 const paar = (id, name, farbe, basis, erst, zweit) => [
   { id: `${id}-${erst}`, name: `${name} ${erst}`, farbe, basis, teil: [0, 70] },
@@ -40,7 +40,8 @@ const REGIONEN = {
     { id: 'unterbauch-rechts', name: 'Unterbauch rechts', farbe: 'rosa', basis: UNTERBAUCH, teil: [0, 62] },
     { id: 'unterbauch-mitte', name: 'Unterbauch Mitte', farbe: 'rosa-hell', basis: UNTERBAUCH, teil: [62, 78] },
     { id: 'unterbauch-links', name: 'Unterbauch links', farbe: 'rosa', basis: UNTERBAUCH, teil: [78, 140] },
-    { id: 'leiste', name: 'Leiste / Becken', farbe: 'salbei', formen: [feld(147, 9, 168, 3, 38, 102)] },
+    { id: 'unterleib', name: 'Unterleib', farbe: 'gelb', formen: [feld(136, 6, 154, 8)] },
+    { id: 'leiste', name: 'Leiste / Becken', farbe: 'salbei', formen: [feld(154, 8, 170, 3, 38, 102)] },
     ...paar('oberschenkel-vorne', 'Oberschenkel vorne', 'blau', feld(168, 3, 212, 0, 38, 102), 'rechts', 'links'),
     ...paar('knie', 'Knie', 'gelb', feld(212, 0, 234, 0, 38, 102), 'rechts', 'links'),
     ...paar('unterschenkel-vorne', 'Unterschenkel vorne', 'salbei', feld(234, 0, 281, 0, 38, 102), 'rechts', 'links'),
@@ -121,6 +122,7 @@ export function initSchmerz(speichern) {
       // Trennlinien zwischen den Dritteln des Unterbauchs.
       schnitt('unterbauch-form', [UNTERBAUCH]);
       const naehte = document.createElementNS(SVG, 'g');
+      naehte.setAttribute('aria-hidden', 'true');
       naehte.setAttribute('clip-path', 'url(#unterbauch-form)');
       for (const x of [62, 78]) naehte.appendChild(form(['line', { x1: x, y1: 100, x2: x, y2: 170 }], 'naht'));
       svg.appendChild(naehte);

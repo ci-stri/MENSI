@@ -53,7 +53,11 @@ export function initErinnerung(melde) {
 }
 
 // Sicherung: eine Datei mit immer gleichem Namen, damit sie am Speicherort die vorige ersetzt.
+// Safari öffnet das Teilen-Menü nur unmittelbar nach dem Tippen. Deshalb liegt die Datei schon
+// fertig bereit und wird nach jeder Änderung neu erstellt.
 export function initSicherung(melde, danach) {
+  let bereit = null;
+  let lauf = 0;
   const stand = async () => {
     const wann = await ladeEinstellung('letzteSicherung').catch(() => null);
     const text = wann
@@ -61,18 +65,29 @@ export function initSicherung(melde, danach) {
       : 'Noch keine Sicherung angelegt.';
     $('sichern-stand').textContent = text;
   };
+  async function bereite() {
+    const nr = ++lauf;
+    const daten = await erstelleSicherung();
+    if (nr !== lauf) return bereit;
+    bereit = { daten, datei: new File([JSON.stringify(daten)], 'MENSI-Sicherung.json', { type: 'application/json' }) };
+    return bereit;
+  }
+  const vormerken = () => bereite().catch((fehler) => console.error(fehler));
+
   async function sichern() {
     try {
-      const daten = await erstelleSicherung();
-      const datei = new File([JSON.stringify(daten)], 'MENSI-Sicherung.json', { type: 'application/json' });
-      const ergebnis = await teile(datei);
+      // Ohne vorbereitete Datei (nur direkt nach dem Start möglich) wird sie jetzt erstellt.
+      const vorrat = bereit || await bereite();
+      const ergebnis = await teile(vorrat.datei);
       if (ergebnis === 'abgebrochen') return;
-      await speichereEinstellung('letzteSicherung', daten.erstellt);
+      await speichereEinstellung('letzteSicherung', vorrat.daten.erstellt);
       await stand();
       melde(ergebnis === 'geteilt' ? 'Sicherung übergeben' : 'Sicherung geladen');
     } catch (fehler) {
       console.error(fehler);
-      melde('Sicherung fehlgeschlagen. Bitte noch einmal versuchen.', true);
+      melde(fehler.name === 'NotAllowedError' ? 'Bitte noch einmal antippen.' : 'Sicherung fehlgeschlagen. Bitte noch einmal versuchen.', true);
+    } finally {
+      vormerken();
     }
   }
   $('sichern').addEventListener('click', sichern);
@@ -85,12 +100,17 @@ export function initSicherung(melde, danach) {
     if (!datei) return;
     try {
       const e = await spieleEin(JSON.parse(await datei.text()));
-      $('sicherung-status').textContent = `Eingespielt: ${e.tage} Tage und ${e.medikamente} tägliche Medikamente.`;
+      $('sicherung-status').textContent = `Eingespielt: ${e.tage} Tage und ${e.medikamente} regelmäßige Medikamente.`
+        + (e.uebersprungen ? ` ${e.uebersprungen} Tage waren in der App gleich oder neuer und bleiben unverändert.` : '');
+      vormerken();
       await danach();
     } catch (fehler) {
       console.error(fehler);
       $('sicherung-status').textContent = 'Das ist keine MENSI-Sicherung oder die Datei ist beschädigt. Es wurde nichts verändert.';
     }
   });
+  let uhr;
+  document.addEventListener('mensi:gespeichert', () => { clearTimeout(uhr); uhr = setTimeout(vormerken, 250); });
   stand();
+  vormerken();
 }

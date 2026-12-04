@@ -1,21 +1,18 @@
 // Medikamenten-Ansicht: täglicher Plan, Verwaltung der Medikamente für einzelne Einnahmen, Verlauf.
 import { alle, lege, ladeEinstellung, speichereEinstellung } from '../db.js';
-import { aktivAm, gruppiereNachZeit, favoritenZuerst, schalteInListe, tagesSchluessel, plusTage, STANDARD_VORLAGEN } from '../logik.js';
+import {
+  aktivAm, gruppiereNachZeit, favoritenZuerst, schalteInListe, tagesSchluessel, plusTage, rhythmusText,
+  infoVon, mitInfo, baueMedInfo, STANDARD_VORLAGEN,
+} from '../logik.js';
 import { alsDatum } from '../bericht.js';
-
-function el(tag, klasse, text) {
-  const e = document.createElement(tag);
-  if (klasse) e.className = klasse;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
+import { el, formAuswahl } from './medikamente.js';
 
 export function initMediAnsicht(melde) {
   const $ = (id) => document.getElementById(id);
   let medikamente = [];
   let vorlagen = [];
   let favoriten = [];
-  let notizen = {};
+  let info = {};
   let tage = [];
 
   async function sicher(aktion) {
@@ -38,7 +35,8 @@ export function initMediAnsicht(melde) {
         const zeile = el('div', 'eintrag');
         const text = el('div', 'haupt an ruhig');
         const inhalt = el('span', 'text', `${m.zeit} · ${m.name}`);
-        const klein = [m.notiz, m.erinnern ? 'mit Erinnerung' : ''].filter(Boolean).join(' · ');
+        const i = infoVon(info, m.name);
+        const klein = [rhythmusText(m.rhythmus), i.form, i.notiz ?? m.notiz, m.erinnern ? 'mit Erinnerung' : ''].filter(Boolean).join(' · ');
         if (klein) inhalt.appendChild(el('small', '', klein));
         text.appendChild(inhalt);
         const weg = el('button', 'weg', '×');
@@ -52,7 +50,7 @@ export function initMediAnsicht(melde) {
         box.appendChild(zeile);
       }
     }
-    if (!aktive.length) box.appendChild(el('p', '', 'Kein tägliches Medikament eingetragen.'));
+    if (!aktive.length) box.appendChild(el('p', '', 'Kein regelmäßiges Medikament eingetragen.'));
   }
 
   function zeichneVorlagen() {
@@ -87,12 +85,23 @@ export function initMediAnsicht(melde) {
       notiz.type = 'text';
       notiz.placeholder = 'Notiz, z. B. bei starken Krämpfen';
       notiz.setAttribute('aria-label', `Notiz zu ${name}`);
-      notiz.value = notizen[name] || '';
-      notiz.addEventListener('change', () => {
-        notizen = { ...notizen, [name]: notiz.value.trim() };
-        sicher(() => speichereEinstellung('vorlagenNotizen', notizen));
-      });
-      karte.append(kopf, notiz);
+      notiz.value = infoVon(info, name).notiz || '';
+      const merke = (aenderung) => {
+        info = mitInfo(info, name, aenderung);
+        sicher(async () => {
+          await speichereEinstellung('medInfo', info);
+          if ('notiz' in aenderung) {
+            for (const m of medikamente.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase())) {
+              m.notiz = aenderung.notiz;
+              await lege('medikamente', m);
+            }
+            zeichnePlan();
+          }
+        });
+      };
+      notiz.addEventListener('change', () => merke({ notiz: notiz.value.trim() }));
+      const form = formAuswahl(infoVon(info, name).form, (f) => { merke({ form: f }); zeichnePlan(); }, `Form von ${name}`);
+      karte.append(kopf, form, notiz);
       box.appendChild(karte);
     }
     if (!vorlagen.length) box.appendChild(el('p', '', 'Die Liste ist leer. Neue Medikamente entstehen beim Eintragen unter „Heute".'));
@@ -122,7 +131,7 @@ export function initMediAnsicht(melde) {
         tage = await alle('tage');
         vorlagen = (await ladeEinstellung('vorlagen')) || [...STANDARD_VORLAGEN];
         favoriten = (await ladeEinstellung('favoriten')) || [];
-        notizen = (await ladeEinstellung('vorlagenNotizen')) || {};
+        info = (await ladeEinstellung('medInfo')) || baueMedInfo(await ladeEinstellung('vorlagenNotizen'), medikamente);
       } catch (fehler) {
         console.error(fehler);
         melde('Medikamente konnten nicht geladen werden.', true);

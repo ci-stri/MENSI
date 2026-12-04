@@ -58,7 +58,7 @@ export function berichtZeilen(tage, von, bis, { nurEintraege = false, ortNamen =
       schmerzText: s ? (s.schmerzfrei ? 'frei' : s.von === null ? 'ja' : staerkeText(s)) : '',
       wann: s ? [s.tageszeiten.join(', '), s.dauerStunden ? dauerText(s.dauerStunden) : ''].filter(Boolean).join(' · ') : '',
       ort: s ? s.orte.map((o) => ortNamen[o] || o).join(', ') : '',
-      medikamente: tag && tag.einnahmen ? tag.einnahmen.map((e) => e.name + (e.art === 'spontan' && e.zeit ? ` (${e.zeit})` : '')).join(', ') : '',
+      medikamente: tag && tag.einnahmen ? tag.einnahmen.map((e) => e.name + (e.zeit ? ` (${e.zeit})` : '')).join(', ') : '',
       symptome: tag && tag.symptome ? tag.symptome.join(', ') : '',
       notiz: (tag && tag.notiz) || '',
     });
@@ -80,4 +80,36 @@ export function kennzahlen(tage, von, bis) {
     zyklusMax: laengen.length ? Math.max(...laengen) : null,
     staerksterSchmerz: staerken.length ? Math.max(...staerken) : null,
   };
+}
+
+// Kurzfassung eines Tages für den Kalender: wenige Zeilen statt aller Angaben.
+export function tagesKurzfassung(tag) {
+  const zeilen = [];
+  if (!tag) return zeilen;
+  const s = tag.schmerz;
+  if (s) {
+    if (s.schmerzfrei) zeilen.push(['Schmerz', 'schmerzfrei']);
+    else {
+      const teile = [s.von === null ? 'ja' : `Stärke ${staerkeText(s)}`];
+      if (s.tageszeiten && s.tageszeiten.length) teile.push(`am stärksten ${s.tageszeiten.join(', ')}`);
+      if (s.dauerStunden) teile.push(dauerText(s.dauerStunden));
+      zeilen.push(['Schmerz', teile.join(' · ')]);
+    }
+  }
+  if (tag.blutung) zeilen.push(['Blutung', BLUTUNG_NAMEN[tag.blutung] || tag.blutung]);
+  const einnahmen = tag.einnahmen || [];
+  if (einnahmen.length) {
+    const namen = einnahmen.map((e) => e.name.replace(/\s+\d.*$/, '') || e.name);
+    const kurz = [...new Set(namen)];
+    zeilen.push(['Medikamente', `${einnahmen.length}: ${kurz.slice(0, 3).join(', ')}${kurz.length > 3 ? ' …' : ''}`]);
+  }
+  if (tag.symptome && tag.symptome.length) {
+    zeilen.push(['Symptome', `${tag.symptome.slice(0, 3).join(', ')}${tag.symptome.length > 3 ? ` und ${tag.symptome.length - 3} weitere` : ''}`]);
+  }
+  if (tag.notiz) {
+    const anfang = tag.notiz.slice(0, 60);
+    const bisWort = anfang.lastIndexOf(' ') > 30 ? anfang.slice(0, anfang.lastIndexOf(' ')) : anfang;
+    zeilen.push(['Notiz', tag.notiz.length > 60 ? `${bisWort.replace(/[\s,.;:]+$/, '')} …` : tag.notiz]);
+  }
+  return zeilen;
 }
