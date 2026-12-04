@@ -155,8 +155,10 @@
       <section class="karte salbei" aria-labelledby="t-plan">
         <h3 id="t-plan">Regelmäßige Einnahme</h3>
         <div class="liste" id="plan"></div>
+        <p class="hinweis" id="plan-hinweis">Zum Bearbeiten lange auf ein Medikament drücken.</p>
         <button class="breit" id="plan-auf" aria-expanded="false">+ Regelmäßiges Medikament</button>
         <div class="feld" id="taeglich-neu" hidden>
+          <h3 id="neu-titel" hidden></h3>
           <div class="pillen" id="vorlagen-taeglich"></div>
           <label class="beschriftet">Name und Dosis
             <input type="text" id="neu-name" placeholder="z. B. Magnesium 300 mg" autocomplete="off">
@@ -178,8 +180,9 @@
           <label class="zeile mitte">Uhrzeit der Einnahme <input type="time" id="neu-zeit" value="08:00"></label>
           <label class="zeile mitte">Seit <input type="date" id="neu-von"></label>
           <label class="haekchen"><input type="checkbox" id="neu-wecker" checked> An die Einnahme erinnern</label>
-          <p>Mehrmals am Tag? Für jede Uhrzeit einmal hinzufügen.</p>
+          <p id="neu-mehrmals">Mehrmals am Tag? Für jede Uhrzeit einmal hinzufügen.</p>
           <button class="breit dunkel" id="neu-ok">Hinzufügen</button>
+          <button class="breit" id="neu-abbrechen" hidden>Abbrechen</button>
         </div>
         <button class="breit" id="kalender-ok">Erinnerungen in den Kalender übernehmen</button>
         <p id="kalender-hinweis">Legt pro Uhrzeit einen Termin mit Alarm an. Nach Änderungen am Plan erneut übernehmen; entfernte Uhrzeiten bitte im Kalender von Hand löschen.</p>

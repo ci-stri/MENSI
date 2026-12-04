@@ -20,6 +20,7 @@ export function initMediAnsicht(melde) {
   let info = {};
   let tage = [];
   let rhythmus = { art: 'taeglich' };
+  let bearbeitet = null; // regelmäßiges Medikament, das gerade im Formular bearbeitet wird
 
   const heute = () => tagesSchluessel(new Date());
   const laufend = () => medikamente.filter((m) => !m.bis);
@@ -74,6 +75,8 @@ export function initMediAnsicht(melde) {
         if (notiz) inhalt.appendChild(notizZeile(notiz));
         text.appendChild(inhalt);
         text.addEventListener('click', istNotizTipp);
+        langDruck(text, () => bearbeite(m));
+        text.setAttribute('aria-description', 'Lange drücken zum Bearbeiten');
         const weg = el('button', 'weg', '×');
         weg.setAttribute('aria-label', `${m.name} um ${m.zeit} aus dem Plan nehmen`);
         weg.addEventListener('click', () => {
@@ -92,6 +95,7 @@ export function initMediAnsicht(melde) {
       }
     }
     if (!liste.length) box.appendChild(el('p', '', 'Kein regelmäßiges Medikament eingetragen.'));
+    $('plan-hinweis').hidden = !liste.length;
     $('kalender-ok').hidden = !liste.some((m) => m.erinnern);
     $('kalender-hinweis').hidden = $('kalender-ok').hidden;
   }
@@ -127,6 +131,58 @@ export function initMediAnsicht(melde) {
     }
   }
 
+  // Langes Drücken (ca. 0,5 s, ohne zu wischen) löst die Aktion aus; Rechtsklick ebenso.
+  function langDruck(ziel, aktion) {
+    let uhr = null;
+    let start = null;
+    const stopp = () => { clearTimeout(uhr); uhr = null; ziel.classList.remove('drueckt'); };
+    ziel.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.notiz')) return;
+      start = { x: e.clientX, y: e.clientY };
+      ziel.classList.add('drueckt');
+      uhr = setTimeout(() => {
+        stopp();
+        if (navigator.vibrate) navigator.vibrate(15);
+        aktion();
+      }, 500);
+    });
+    ziel.addEventListener('pointermove', (e) => {
+      if (uhr && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stopp();
+    });
+    for (const art of ['pointerup', 'pointercancel', 'pointerleave']) ziel.addEventListener(art, stopp);
+    ziel.addEventListener('contextmenu', (e) => { e.preventDefault(); stopp(); aktion(); });
+  }
+
+  // Formular mit den Angaben eines regelmäßigen Medikaments füllen.
+  function bearbeite(m) {
+    bearbeitet = m;
+    leereFormular();
+    const i = infoVon(info, m.name);
+    $('neu-name').value = m.name;
+    $('neu-notiz').value = i.notiz ?? m.notiz ?? '';
+    neuForm.replaceWith(neuForm = formAuswahl(i.form || '', null, 'Form des Medikaments'));
+    $('neu-zeit').value = m.zeit;
+    $('neu-von').value = m.von;
+    $('neu-wecker').checked = Boolean(m.erinnern);
+    rhythmus = m.rhythmus ? structuredClone(m.rhythmus) : { art: 'taeglich' };
+    if (rhythmus.art === 'intervall') $('neu-intervall').value = rhythmus.tage;
+    zeichneRhythmus();
+    zeigeFormular(true);
+    $('taeglich-neu').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function zeigeFormular(offen) {
+    $('taeglich-neu').hidden = !offen;
+    $('plan-auf').setAttribute('aria-expanded', offen);
+    $('plan-auf').hidden = offen && Boolean(bearbeitet);
+    $('neu-titel').hidden = !bearbeitet;
+    $('neu-titel').textContent = bearbeitet ? `${bearbeitet.name} bearbeiten` : '';
+    $('vorlagen-taeglich').hidden = Boolean(bearbeitet);
+    $('neu-ok').textContent = bearbeitet ? 'Speichern' : 'Hinzufügen';
+    $('neu-abbrechen').hidden = !bearbeitet;
+    $('neu-mehrmals').hidden = Boolean(bearbeitet);
+  }
+
   // Das Auswahlfeld für die Form wird beim Start durch eines mit „Sonstiges …" ersetzt.
   let neuForm = $('neu-form');
   neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
@@ -137,15 +193,23 @@ export function initMediAnsicht(melde) {
     $('neu-notiz').value = '';
     neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
     $('neu-von').value = heute();
+    $('neu-zeit').value = '08:00';
+    $('neu-wecker').checked = true;
+    $('neu-intervall').value = 2;
     rhythmus = { art: 'taeglich' };
     zeichneRhythmus();
   }
 
   $('plan-auf').addEventListener('click', () => {
-    const feld = $('taeglich-neu');
-    feld.hidden = !feld.hidden;
-    $('plan-auf').setAttribute('aria-expanded', !feld.hidden);
-    if (!feld.hidden) { leereFormular(); zeichneVorschlaege(); }
+    bearbeitet = null;
+    const offen = $('taeglich-neu').hidden;
+    zeigeFormular(offen);
+    if (offen) { leereFormular(); zeichneVorschlaege(); }
+  });
+  $('neu-abbrechen').addEventListener('click', () => {
+    bearbeitet = null;
+    leereFormular();
+    zeigeFormular(false);
   });
   $('neu-rhythmus').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -170,6 +234,7 @@ export function initMediAnsicht(melde) {
     if (rhythmus.art === 'wochentage' && !rhythmus.tage.length) { melde('Bitte mindestens einen Wochentag wählen.'); return; }
     const notiz = $('neu-notiz').value.trim();
     const form = neuForm.value;
+    if (bearbeitet) { speichereAenderung(name, notiz, form); return; }
     const neu = {
       id: crypto.randomUUID(), name, zeit: $('neu-zeit').value || '08:00', erinnern: $('neu-wecker').checked,
       notiz, rhythmus: { ...rhythmus }, von: $('neu-von').value || heute(), bis: null,
@@ -186,11 +251,29 @@ export function initMediAnsicht(melde) {
         await speichereEinstellung('medInfo', info);
       }
       leereFormular();
-      $('taeglich-neu').hidden = true;
-      $('plan-auf').setAttribute('aria-expanded', false);
+      zeigeFormular(false);
       zeichne();
     }, `${name} hinzugefügt`);
   });
+
+  // Bearbeiten ändert den bestehenden Eintrag (gleiche id), damit bisherige Einnahmen zugeordnet bleiben.
+  function speichereAenderung(name, notiz, form) {
+    const m = bearbeitet;
+    Object.assign(m, {
+      name, zeit: $('neu-zeit').value || '08:00', erinnern: $('neu-wecker').checked,
+      notiz, rhythmus: { ...rhythmus }, von: $('neu-von').value || m.von,
+    });
+    sicher(async () => {
+      await lege('medikamente', m);
+      await merkeVorlage(name);
+      info = mitInfo(info, name, { notiz, form });
+      await speichereEinstellung('medInfo', info);
+      bearbeitet = null;
+      leereFormular();
+      zeigeFormular(false);
+      zeichne();
+    }, `${name} geändert`);
+  }
 
   $('kalender-ok').addEventListener('click', async () => {
     const jetzt = new Date();
