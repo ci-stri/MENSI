@@ -1,11 +1,16 @@
-// Medikamenten-Ansicht: täglicher Plan, Verwaltung der Medikamente für einzelne Einnahmen, Verlauf.
+// Medikamenten-Ansicht: hier werden Medikamente angelegt, beschrieben (Form, Notiz) und entfernt.
+// „Heute" trägt nur Einnahmen ein. Form und Notiz gehören zum Medikament (Einstellung „medInfo", nach Namen).
 import { alle, lege, ladeEinstellung, speichereEinstellung } from '../db.js';
 import {
-  aktivAm, gruppiereNachZeit, favoritenZuerst, schalteInListe, tagesSchluessel, plusTage, rhythmusText,
-  infoVon, mitInfo, baueMedInfo, STANDARD_VORLAGEN,
+  gruppiereNachZeit, favoritenZuerst, schalteInListe, mitVorlage, tagesSchluessel, plusTage, rhythmusText,
+  infoVon, infoSchluessel, mitInfo, baueMedInfo, STANDARD_VORLAGEN,
 } from '../logik.js';
 import { alsDatum } from '../bericht.js';
-import { el, formAuswahl } from './medikamente.js';
+import { erinnerungsKalender } from '../kalender.js';
+import { teile } from '../teilen.js';
+import { el, formAuswahl, notizZeile, istNotizTipp } from './medi-teile.js';
+
+const STERN = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
 
 export function initMediAnsicht(melde) {
   const $ = (id) => document.getElementById(id);
@@ -14,53 +19,201 @@ export function initMediAnsicht(melde) {
   let favoriten = [];
   let info = {};
   let tage = [];
+  let rhythmus = { art: 'taeglich' };
 
-  async function sicher(aktion) {
+  const heute = () => tagesSchluessel(new Date());
+  const laufend = () => medikamente.filter((m) => !m.bis);
+  const gleicherName = (a, b) => infoSchluessel(a) === infoSchluessel(b);
+
+  async function sicher(aktion, meldung = 'Gespeichert') {
     try {
       await aktion();
-      melde('Gespeichert');
+      if (meldung) melde(meldung);
     } catch (fehler) {
       console.error(fehler);
       melde('Speichern fehlgeschlagen. Bitte noch einmal versuchen.', true);
     }
   }
 
+  // Form oder Notiz ändern: gilt für alle Tage und alle Einträge gleichen Namens.
+  function aendereInfo(name, aenderung) {
+    info = mitInfo(info, name, aenderung);
+    return sicher(async () => {
+      await speichereEinstellung('medInfo', info);
+      if ('notiz' in aenderung) {
+        for (const m of medikamente.filter((x) => gleicherName(x.name, name))) {
+          m.notiz = aenderung.notiz;
+          await lege('medikamente', m);
+        }
+      }
+    });
+  }
+
+  function merkeVorlage(name) {
+    const neu = mitVorlage(vorlagen, name);
+    if (neu === vorlagen) return Promise.resolve();
+    vorlagen = neu;
+    return speichereEinstellung('vorlagen', vorlagen);
+  }
+
+  // ---- Regelmäßige Einnahme ----
   function zeichnePlan() {
     const box = $('plan');
     box.textContent = '';
-    const heute = tagesSchluessel(new Date());
-    const aktive = medikamente.filter((m) => aktivAm(m, heute));
-    for (const gruppe of gruppiereNachZeit(aktive)) {
+    const liste = laufend();
+    for (const gruppe of gruppiereNachZeit(liste)) {
       for (const m of gruppe.medikamente) {
         const zeile = el('div', 'eintrag');
         const text = el('div', 'haupt an ruhig');
         const inhalt = el('span', 'text', `${m.zeit} · ${m.name}`);
         const i = infoVon(info, m.name);
-        const klein = [rhythmusText(m.rhythmus), i.form, i.notiz ?? m.notiz, m.erinnern ? 'mit Erinnerung' : ''].filter(Boolean).join(' · ');
-        if (klein) inhalt.appendChild(el('small', '', klein));
+        const ab = m.von > heute() ? `ab ${alsDatum(m.von).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}` : '';
+        const klein = [rhythmusText(m.rhythmus), i.form, m.erinnern ? 'mit Erinnerung' : '', ab].filter(Boolean).join(' · ');
+        inhalt.appendChild(el('small', '', klein));
+        const notiz = i.notiz ?? m.notiz;
+        if (notiz) inhalt.appendChild(notizZeile(notiz));
         text.appendChild(inhalt);
+        text.addEventListener('click', istNotizTipp);
         const weg = el('button', 'weg', '×');
-        weg.setAttribute('aria-label', `${m.name} ab heute aus dem Plan nehmen`);
-        weg.addEventListener('click', () => sicher(async () => {
-          m.bis = heute;
-          await lege('medikamente', m);
-          zeichnePlan();
-        }));
+        weg.setAttribute('aria-label', `${m.name} um ${m.zeit} aus dem Plan nehmen`);
+        weg.addEventListener('click', () => {
+          if (!window.confirm(`${m.name} (${m.zeit}) aus dem Plan nehmen?\nBisherige Einnahmen bleiben erhalten.`)) return;
+          // Heute schon genommen: Der heutige Tag bleibt, ab morgen erscheint es nicht mehr.
+          const heuteTag = tage.find((t) => t.datum === heute());
+          const genommen = ((heuteTag && heuteTag.einnahmen) || []).some((e) => e.medId === m.id);
+          m.bis = genommen ? tagesSchluessel(plusTage(new Date(), 1)) : heute();
+          sicher(async () => {
+            await lege('medikamente', m);
+            zeichne();
+          }, genommen ? 'Ab morgen nicht mehr im Plan' : 'Aus dem Plan genommen');
+        });
         zeile.append(text, weg);
         box.appendChild(zeile);
       }
     }
-    if (!aktive.length) box.appendChild(el('p', '', 'Kein regelmäßiges Medikament eingetragen.'));
+    if (!liste.length) box.appendChild(el('p', '', 'Kein regelmäßiges Medikament eingetragen.'));
+    $('kalender-ok').hidden = !liste.some((m) => m.erinnern);
+    $('kalender-hinweis').hidden = $('kalender-ok').hidden;
   }
 
+  function zeichneRhythmus() {
+    for (const b of $('neu-rhythmus').children) {
+      const an = b.dataset.rhythmus === rhythmus.art;
+      b.classList.toggle('an', an);
+      b.setAttribute('aria-pressed', an);
+    }
+    $('neu-intervall-zeile').hidden = rhythmus.art !== 'intervall';
+    $('neu-wochentage').hidden = rhythmus.art !== 'wochentage';
+    for (const b of $('neu-wochentage').children) {
+      const an = rhythmus.art === 'wochentage' && rhythmus.tage.includes(Number(b.dataset.tag));
+      b.classList.toggle('an', an);
+      b.setAttribute('aria-pressed', an);
+    }
+  }
+
+  function zeichneVorschlaege() {
+    const box = $('vorlagen-taeglich');
+    box.textContent = '';
+    for (const name of favoritenZuerst(vorlagen, favoriten)) {
+      const b = el('button', '', name);
+      b.addEventListener('click', () => {
+        const i = infoVon(info, name);
+        $('neu-name').value = name;
+        $('neu-notiz').value = i.notiz || '';
+        neuForm.replaceWith(neuForm = formAuswahl(i.form || '', null, 'Form des Medikaments'));
+      });
+      box.appendChild(b);
+    }
+  }
+
+  // Das Auswahlfeld für die Form wird beim Start durch eines mit „Sonstiges …" ersetzt.
+  let neuForm = $('neu-form');
+  neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
+
+  function leereFormular() {
+    $('neu-name').value = '';
+    $('neu-notiz').value = '';
+    neuForm.replaceWith(neuForm = formAuswahl('', null, 'Form des Medikaments'));
+    $('neu-von').value = heute();
+    rhythmus = { art: 'taeglich' };
+    zeichneRhythmus();
+  }
+
+  $('plan-auf').addEventListener('click', () => {
+    const feld = $('taeglich-neu');
+    feld.hidden = !feld.hidden;
+    $('plan-auf').setAttribute('aria-expanded', !feld.hidden);
+    if (!feld.hidden) { leereFormular(); zeichneVorschlaege(); }
+  });
+  $('neu-rhythmus').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const art = b.dataset.rhythmus;
+    rhythmus = art === 'intervall' ? { art, tage: Number($('neu-intervall').value) || 2 }
+      : art === 'wochentage' ? { art, tage: [] } : { art };
+    zeichneRhythmus();
+  });
+  $('neu-intervall').addEventListener('change', () => {
+    rhythmus = { art: 'intervall', tage: Math.min(60, Math.max(2, Number($('neu-intervall').value) || 2)) };
+    $('neu-intervall').value = rhythmus.tage;
+  });
+  $('neu-wochentage').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) { rhythmus = { art: 'wochentage', tage: schalteInListe(rhythmus.tage, Number(b.dataset.tag)) }; zeichneRhythmus(); }
+  });
+
+  $('neu-ok').addEventListener('click', () => {
+    const name = $('neu-name').value.trim();
+    if (!name) { $('neu-name').focus(); return; }
+    if (rhythmus.art === 'wochentage' && !rhythmus.tage.length) { melde('Bitte mindestens einen Wochentag wählen.'); return; }
+    const notiz = $('neu-notiz').value.trim();
+    const form = neuForm.value;
+    const neu = {
+      id: crypto.randomUUID(), name, zeit: $('neu-zeit').value || '08:00', erinnern: $('neu-wecker').checked,
+      notiz, rhythmus: { ...rhythmus }, von: $('neu-von').value || heute(), bis: null,
+    };
+    sicher(async () => {
+      await lege('medikamente', neu);
+      medikamente.push(neu);
+      await merkeVorlage(name);
+      const aenderung = {};
+      if (notiz) aenderung.notiz = notiz;
+      if (form) aenderung.form = form;
+      if (Object.keys(aenderung).length) {
+        info = mitInfo(info, name, aenderung);
+        await speichereEinstellung('medInfo', info);
+      }
+      leereFormular();
+      $('taeglich-neu').hidden = true;
+      $('plan-auf').setAttribute('aria-expanded', false);
+      zeichne();
+    }, `${name} hinzugefügt`);
+  });
+
+  $('kalender-ok').addEventListener('click', async () => {
+    const jetzt = new Date();
+    try {
+      await teile(new File([erinnerungsKalender(laufend(), jetzt)], 'mensi-erinnerungen.ics', { type: 'text/calendar' }));
+    } catch (fehler) {
+      console.error(fehler);
+      melde('Kalenderdatei konnte nicht geteilt werden.', true);
+    }
+  });
+
+  // ---- Alle Medikamente: Stern, Form, Notiz, Löschen ----
   function zeichneVorlagen() {
     const box = $('vorlagen-liste');
     box.textContent = '';
-    for (const name of favoritenZuerst(vorlagen, favoriten)) {
+    // Medikamente aus dem Plan stehen immer in der Liste, damit Form und Notiz dort änderbar sind.
+    const imPlan = (name) => laufend().some((m) => gleicherName(m.name, name));
+    const namen = [...vorlagen];
+    for (const m of laufend()) if (!namen.some((n) => gleicherName(n, m.name))) namen.push(m.name);
+    for (const name of favoritenZuerst(namen, favoriten)) {
       const karte = el('div', 'vorlage');
       const kopf = el('div', 'eintrag');
       const istFavorit = favoriten.includes(name);
-      const stern = el('button', `rund klein${istFavorit ? ' an' : ''}`, istFavorit ? '★' : '☆');
+      const stern = el('button', `stern-knopf${istFavorit ? ' an' : ''}`);
+      stern.innerHTML = STERN;
       stern.setAttribute('aria-pressed', istFavorit);
       stern.setAttribute('aria-label', `${name} als Favorit ${istFavorit ? 'entfernen' : 'merken'}`);
       stern.addEventListener('click', () => {
@@ -69,43 +222,45 @@ export function initMediAnsicht(melde) {
         sicher(() => speichereEinstellung('favoriten', favoriten));
       });
       const titel = el('strong', 'text', name);
-      const weg = el('button', 'weg', '×');
-      weg.setAttribute('aria-label', `${name} löschen`);
-      weg.addEventListener('click', () => {
-        vorlagen = vorlagen.filter((v) => v !== name);
-        favoriten = favoriten.filter((v) => v !== name);
-        zeichneVorlagen();
-        sicher(async () => {
-          await speichereEinstellung('vorlagen', vorlagen);
-          await speichereEinstellung('favoriten', favoriten);
+      if (imPlan(name)) titel.appendChild(el('small', '', 'regelmäßig'));
+      kopf.append(stern, titel);
+      if (!imPlan(name)) {
+        const weg = el('button', 'weg', '×');
+        weg.setAttribute('aria-label', `${name} löschen`);
+        weg.addEventListener('click', () => {
+          if (!window.confirm(`${name} aus der Liste löschen?\nBisherige Einnahmen bleiben erhalten.`)) return;
+          vorlagen = vorlagen.filter((v) => v !== name);
+          favoriten = favoriten.filter((v) => v !== name);
+          zeichneVorlagen();
+          sicher(async () => {
+            await speichereEinstellung('vorlagen', vorlagen);
+            await speichereEinstellung('favoriten', favoriten);
+          }, 'Gelöscht');
         });
-      });
-      kopf.append(stern, titel, weg);
+        kopf.appendChild(weg);
+      }
       const notiz = el('input');
       notiz.type = 'text';
       notiz.placeholder = 'Notiz, z. B. bei starken Krämpfen';
       notiz.setAttribute('aria-label', `Notiz zu ${name}`);
-      notiz.value = infoVon(info, name).notiz || '';
-      const merke = (aenderung) => {
-        info = mitInfo(info, name, aenderung);
-        sicher(async () => {
-          await speichereEinstellung('medInfo', info);
-          if ('notiz' in aenderung) {
-            for (const m of medikamente.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase())) {
-              m.notiz = aenderung.notiz;
-              await lege('medikamente', m);
-            }
-            zeichnePlan();
-          }
-        });
-      };
-      notiz.addEventListener('change', () => merke({ notiz: notiz.value.trim() }));
-      const form = formAuswahl(infoVon(info, name).form, (f) => { merke({ form: f }); zeichnePlan(); }, `Form von ${name}`);
+      notiz.value = infoVon(info, name).notiz ?? '';
+      notiz.addEventListener('change', () => aendereInfo(name, { notiz: notiz.value.trim() }).then(zeichnePlan));
+      const form = formAuswahl(infoVon(info, name).form, (f) => aendereInfo(name, { form: f }).then(zeichnePlan), `Form von ${name}`);
       karte.append(kopf, form, notiz);
       box.appendChild(karte);
     }
-    if (!vorlagen.length) box.appendChild(el('p', '', 'Die Liste ist leer. Neue Medikamente entstehen beim Eintragen unter „Heute".'));
+    if (!namen.length) box.appendChild(el('p', '', 'Die Liste ist leer.'));
   }
+
+  $('sp-ok').addEventListener('click', () => {
+    const name = $('sp-name').value.trim();
+    if (!name) { $('sp-name').focus(); return; }
+    $('sp-name').value = '';
+    sicher(async () => {
+      await merkeVorlage(name);
+      zeichne();
+    }, `${name} hinzugefügt`);
+  });
 
   function zeichneVerlauf() {
     const box = $('verlauf');
@@ -124,6 +279,12 @@ export function initMediAnsicht(melde) {
     if (!liste.length) box.appendChild(el('p', '', 'Keine einzelnen Einnahmen in den letzten 30 Tagen.'));
   }
 
+  function zeichne() {
+    zeichnePlan();
+    zeichneVorlagen();
+    zeichneVerlauf();
+  }
+
   return {
     async zeige() {
       try {
@@ -136,9 +297,7 @@ export function initMediAnsicht(melde) {
         console.error(fehler);
         melde('Medikamente konnten nicht geladen werden.', true);
       }
-      zeichnePlan();
-      zeichneVorlagen();
-      zeichneVerlauf();
+      zeichne();
     },
   };
 }

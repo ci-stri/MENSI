@@ -1,6 +1,6 @@
 // Offline-Betrieb: Netz zuerst (damit Updates sofort ankommen), sonst aus dem Zwischenspeicher.
 // Neue Dateien der App hier eintragen und VERSION erhöhen.
-const VERSION = 'mensi-13';
+const VERSION = 'mensi-14';
 const DATEIEN = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const DATEIEN = [
   'js/features/extras.js',
   'js/features/monat.js',
   'js/features/medi-ansicht.js',
+  'js/features/medi-teile.js',
   'js/features/export.js',
   'manifest.webmanifest',
   'icons/icon-180.png',

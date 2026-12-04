@@ -262,3 +262,20 @@ input[type="number"] { font: inherit; color: var(--tinte); background: var(--wei
 .kurz div:has(> dd:only-child) { grid-template-columns: 1fr; }
 .kurz dt { color: var(--tinte-weich); }
 .kurz dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Auswahl „Wie oft?" und Wochentage: gewählt in Beere, nicht gewählt hellgrau */
+.feld .pillen.wahl button, .pillen.wahl button { background: #E6E3DC; color: var(--tinte); }
+.feld .pillen.wahl button.an, .pillen.wahl button.an { background: var(--beere); color: var(--weiss); }
+
+/* Einzelne Einnahme unter „Heute": nur Auswahl, keine Bearbeitung */
+#vorlagen-spontan button.name { display: flex; flex-direction: column; align-items: flex-start; text-align: left; max-width: 100%; min-width: 0; }
+#vorlagen-spontan button.name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24ch; }
+.hinweis { font-size: 13px; color: var(--tinte-weich); }
+.link { display: inline; padding: 0; font-weight: 600; color: var(--tinte); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Medikamenten-Ansicht */
+.stern-knopf { width: 40px; height: 40px; border-radius: 50%; background: var(--creme); display: grid; place-items: center; flex: none; }
+.stern-knopf svg { width: 20px; height: 20px; fill: none; color: var(--tinte-weich); }
+.stern-knopf.an svg { fill: var(--beere); color: var(--beere); }
+.vorlage .text small { display: block; font-size: 12px; font-weight: 400; color: var(--tinte-weich); }
+.haupt.ruhig .notiz { cursor: pointer; }

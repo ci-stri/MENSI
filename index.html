@@ -66,48 +66,19 @@
       </section>
 
       <section class="karte salbei" aria-labelledby="t-medis">
-        <div class="zeile mitte">
-          <h2 id="t-medis">Medikamente</h2>
-          <button class="bearb" id="medi-edit" aria-pressed="false">Bearbeiten</button>
-        </div>
+        <h2 id="t-medis">Medikamente</h2>
 
         <h3 class="unter">Regelmäßig</h3>
         <div class="liste" id="taeglich"></div>
-        <div class="feld" id="taeglich-neu" hidden>
-          <h3>Regelmäßiges Medikament hinzufügen</h3>
-          <div class="pillen" id="vorlagen-taeglich"></div>
-          <input type="text" id="neu-name" placeholder="Name und Dosis" aria-label="Name und Dosis" autocomplete="off">
-          <label class="zeile mitte">Form <select id="neu-form" aria-label="Form des Medikaments"></select></label>
-          <input type="text" id="neu-notiz" placeholder="Notiz (optional), z. B. nach dem Essen" aria-label="Notiz zum Medikament" autocomplete="off">
-          <div class="pillen" id="neu-rhythmus" role="group" aria-label="Wie oft">
-            <button data-rhythmus="taeglich" class="an" aria-pressed="true">Täglich</button>
-            <button data-rhythmus="intervall" aria-pressed="false">Alle … Tage</button>
-            <button data-rhythmus="wochentage" aria-pressed="false">Bestimmte Wochentage</button>
-          </div>
-          <label class="zeile mitte" id="neu-intervall-zeile" hidden>Alle <input type="number" id="neu-intervall" min="2" max="60" value="2" inputmode="numeric"> Tage</label>
-          <div class="pillen gleich7" id="neu-wochentage" role="group" aria-label="Wochentage" hidden>
-            <button data-tag="1">Mo</button><button data-tag="2">Di</button><button data-tag="3">Mi</button><button data-tag="4">Do</button><button data-tag="5">Fr</button><button data-tag="6">Sa</button><button data-tag="0">So</button>
-          </div>
-          <label class="zeile mitte">Uhrzeit der Einnahme <input type="time" id="neu-zeit" value="08:00"></label>
-          <p>Mehrmals am Tag? Für jede Uhrzeit einmal hinzufügen.</p>
-          <label class="haekchen"><input type="checkbox" id="neu-wecker" checked> An die Einnahme erinnern</label>
-          <button class="breit dunkel" id="neu-ok">Hinzufügen</button>
-          <button class="breit" id="kalender-ok">Erinnerungen in den Kalender übernehmen</button>
-          <p>Legt pro Uhrzeit einen täglichen Termin mit Alarm an. Nach Änderungen am Plan erneut übernehmen; entfernte Uhrzeiten bitte im Kalender von Hand löschen.</p>
-        </div>
 
         <h3 class="unter" id="spontan-titel">Heute zusätzlich</h3>
         <div class="liste" id="spontan"></div>
         <p id="spontan-leer">Noch nichts eingetragen.</p>
         <button class="breit" id="spontan-auf" aria-expanded="false">+ Einzelne Einnahme</button>
         <div class="feld" id="spontan-neu" hidden>
-          <p id="vorlagen-hinweis" hidden>Das × löscht ein Medikament aus dieser Liste. Bereits eingetragene Einnahmen bleiben erhalten.</p>
           <div class="pillen" id="vorlagen-spontan"></div>
           <button class="mehr" id="vorlagen-mehr" aria-expanded="false" hidden></button>
-          <div class="reihe">
-            <input type="text" id="sp-name" placeholder="Anderes: Name und Dosis" aria-label="Anderes Medikament, Name und Dosis" autocomplete="off">
-            <button class="bearb" id="sp-ok">Eintragen</button>
-          </div>
+          <p class="hinweis">Neues Medikament, Form oder Notiz: unter <button class="link" id="zu-medis">Medikamente</button>.</p>
         </div>
       </section>
 
@@ -184,11 +155,38 @@
       <section class="karte salbei" aria-labelledby="t-plan">
         <h3 id="t-plan">Regelmäßige Einnahme</h3>
         <div class="liste" id="plan"></div>
-        <p>Neue regelmäßige Medikamente: unter „Heute" bei Medikamente auf „Bearbeiten".</p>
+        <button class="breit" id="plan-auf" aria-expanded="false">+ Regelmäßiges Medikament</button>
+        <div class="feld" id="taeglich-neu" hidden>
+          <div class="pillen" id="vorlagen-taeglich"></div>
+          <input type="text" id="neu-name" placeholder="Name und Dosis" aria-label="Name und Dosis" autocomplete="off">
+          <label class="zeile mitte">Form <select id="neu-form"></select></label>
+          <input type="text" id="neu-notiz" placeholder="Notiz (optional), z. B. nach dem Essen" aria-label="Notiz zum Medikament" autocomplete="off">
+          <h3>Wie oft?</h3>
+          <div class="pillen wahl" id="neu-rhythmus" role="group" aria-label="Wie oft">
+            <button data-rhythmus="taeglich" class="an" aria-pressed="true">Täglich</button>
+            <button data-rhythmus="intervall" aria-pressed="false">Alle … Tage</button>
+            <button data-rhythmus="wochentage" aria-pressed="false">Bestimmte Wochentage</button>
+          </div>
+          <label class="zeile mitte" id="neu-intervall-zeile" hidden>Alle <input type="number" id="neu-intervall" min="2" max="60" value="2" inputmode="numeric"> Tage</label>
+          <div class="pillen wahl gleich7" id="neu-wochentage" role="group" aria-label="Wochentage" hidden>
+            <button data-tag="1">Mo</button><button data-tag="2">Di</button><button data-tag="3">Mi</button><button data-tag="4">Do</button><button data-tag="5">Fr</button><button data-tag="6">Sa</button><button data-tag="0">So</button>
+          </div>
+          <label class="zeile mitte">Uhrzeit der Einnahme <input type="time" id="neu-zeit" value="08:00"></label>
+          <label class="zeile mitte">Seit <input type="date" id="neu-von"></label>
+          <label class="haekchen"><input type="checkbox" id="neu-wecker" checked> An die Einnahme erinnern</label>
+          <p>Mehrmals am Tag? Für jede Uhrzeit einmal hinzufügen.</p>
+          <button class="breit dunkel" id="neu-ok">Hinzufügen</button>
+        </div>
+        <button class="breit" id="kalender-ok">Erinnerungen in den Kalender übernehmen</button>
+        <p id="kalender-hinweis">Legt pro Uhrzeit einen Termin mit Alarm an. Nach Änderungen am Plan erneut übernehmen; entfernte Uhrzeiten bitte im Kalender von Hand löschen.</p>
       </section>
       <section class="karte hell" aria-labelledby="t-vorlagen">
-        <h3 id="t-vorlagen">Medikamente für einzelne Einnahmen</h3>
-        <p>Stern: wird bei „+ Einzelne Einnahme" direkt angezeigt, die übrigen über „Weitere". Form und Notiz gehören zum Medikament und erscheinen bei jeder Einnahme wieder.</p>
+        <h3 id="t-vorlagen">Alle Medikamente</h3>
+        <p>Stern: erscheint unter „Heute" bei „+ Einzelne Einnahme" direkt, die übrigen über „Weitere". Form und Notiz gehören zum Medikament und erscheinen bei jeder Einnahme wieder.</p>
+        <div class="reihe">
+          <input type="text" id="sp-name" placeholder="Neues Medikament: Name und Dosis" aria-label="Neues Medikament, Name und Dosis" autocomplete="off">
+          <button class="bearb" id="sp-ok">Hinzufügen</button>
+        </div>
         <div class="liste" id="vorlagen-liste"></div>
       </section>
       <section class="karte hell" aria-labelledby="t-verlauf">
