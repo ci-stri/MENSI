@@ -288,3 +288,12 @@ label.beschriftet input { color: var(--tinte); font-size: 16px; }
 /* Regelmäßige Medikamente: lange drücken zum Bearbeiten (ohne Textauswahl/Systemmenü unter iOS) */
 #plan .haupt.ruhig { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .15s ease; }
 #plan .haupt.ruhig.drueckt { transform: scale(.97); }
+
+/* Tageswechsel per Wischen: kurzes Hereingleiten, am heutigen Tag ein leichtes Anschlagen */
+#ansicht-heute.von-links { animation: von-links .22s ease-out; }
+#ansicht-heute.von-rechts { animation: von-rechts .22s ease-out; }
+#ansicht-heute.anschlag { animation: anschlag .25s ease-out; }
+@keyframes von-links { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes von-rechts { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes anschlag { 40% { transform: translateX(-10px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #ansicht-heute.von-links, #ansicht-heute.von-rechts, #ansicht-heute.anschlag { animation: none; } }

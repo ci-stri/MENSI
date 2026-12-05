@@ -76,6 +76,49 @@ async function zeigeTag() {
 $('tag-zurueck').addEventListener('click', () => { datum = plusTage(datum, -1); zeigeTag(); });
 $('tag-vor').addEventListener('click', () => { if (datum < heute()) { datum = plusTage(datum, 1); zeigeTag(); } });
 
+// Wischen über die ganze Tagesansicht: nach rechts = Vortag, nach links = nächster Tag (nicht über heute hinaus).
+// Nur deutlich waagrechte, zügige Bewegungen zählen, damit senkrechtes Scrollen nie einen Tag wechselt.
+// Startet die Geste in einem Eingabefeld, bleibt es beim normalen Verhalten (Text markieren, Cursor setzen).
+{
+  const ansicht = $('ansicht-heute');
+  let start = null;
+  const animiere = (klasse) => {
+    ansicht.classList.remove('von-links', 'von-rechts', 'anschlag');
+    void ansicht.offsetWidth; // Animation neu starten
+    ansicht.classList.add(klasse);
+  };
+  ansicht.addEventListener('animationend', () => ansicht.classList.remove('von-links', 'von-rechts', 'anschlag'));
+  ansicht.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    const imFeld = e.target.closest('input, textarea, select, [contenteditable]');
+    // Am äußersten Rand nichts tun: dort liegt in Safari die Zurück-Geste des Systems.
+    start = e.touches.length === 1 && !imFeld && t.clientX > 20 && t.clientX < window.innerWidth - 20
+      ? { x: t.clientX, y: t.clientY, zeit: Date.now() } : null;
+  }, { passive: true });
+  ansicht.addEventListener('touchend', (e) => {
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    const dauer = Date.now() - start.zeit;
+    start = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || dauer > 800) return;
+    if (String(window.getSelection() || '').trim()) return; // Text wird gerade markiert
+    if (dx > 0) {
+      datum = plusTage(datum, -1);
+      animiere('von-links');
+      zeigeTag();
+    } else if (datum < heute()) {
+      datum = plusTage(datum, 1);
+      animiere('von-rechts');
+      zeigeTag();
+    } else {
+      animiere('anschlag');
+    }
+  }, { passive: true });
+  ansicht.addEventListener('touchcancel', () => { start = null; });
+}
+
 // ---- Ansichten ----
 const ansichten = {
   heute: { zeige: zeigeTag },
