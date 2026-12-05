@@ -148,6 +148,23 @@ export function baueMedInfo(vorlagenNotizen, medikamente) {
   return info;
 }
 
+// Kopierte Medikamentenliste (z. B. per Live Text aus Foto oder PDF) in Einträge zerlegen:
+// eine Zeile = ein Medikament. Aufzählungszeichen und Nummern fallen weg, Zeilen ohne Buchstaben,
+// reine Überschriften und doppelte Namen ebenso. Eine erkennbare Form (auch „Filmtabletten") wird übernommen.
+const UEBERSCHRIFTEN = /^(medikamente|medikamentenliste|medikationsplan|medikation|arzneimittel|wirkstoff|name|dosis|dosierung|form|hinweise?|bemerkungen?|einnahme|seite \d+( von \d+)?)\s*:?$/i;
+export function liesMedikamentenliste(text) {
+  const ergebnis = [];
+  for (const roh of String(text || '').split(/\r?\n/)) {
+    const name = roh.replace(/^\s*(?:[-–—•*·▪◦●]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim();
+    if (name.length < 3 || !/\p{L}{2}/u.test(name) || UEBERSCHRIFTEN.test(name)) continue;
+    if (ergebnis.some((e) => infoSchluessel(e.name) === infoSchluessel(name))) continue;
+    const klein = name.toLowerCase();
+    const form = FORMEN.find((f) => klein.includes(f.toLowerCase())) || '';
+    ergebnis.push({ name, form });
+  }
+  return ergebnis;
+}
+
 // Einzelne Einnahmen: nur Favoriten zeigen, solange es welche gibt; der Rest auf Wunsch.
 export function sichtbareVorlagen(vorlagen, favoriten, alleZeigen) {
   const sortiert = favoritenZuerst(vorlagen, favoriten);

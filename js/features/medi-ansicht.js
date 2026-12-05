@@ -3,7 +3,7 @@
 import { alle, lege, ladeEinstellung, speichereEinstellung } from '../db.js';
 import {
   gruppiereNachZeit, favoritenZuerst, schalteInListe, mitVorlage, tagesSchluessel, plusTage, rhythmusText,
-  infoVon, infoSchluessel, mitInfo, baueMedInfo, STANDARD_VORLAGEN,
+  infoVon, infoSchluessel, mitInfo, baueMedInfo, liesMedikamentenliste, STANDARD_VORLAGEN,
 } from '../logik.js';
 import { alsDatum } from '../bericht.js';
 import { erinnerungsKalender } from '../kalender.js';
@@ -340,14 +340,84 @@ export function initMediAnsicht(melde) {
     if (!namen.length) box.appendChild(el('p', '', 'Die Liste ist leer.'));
   }
 
+  // Neues Medikament mit Form und Notiz gleich beim Hinzufügen.
+  let spForm = $('sp-form');
+  const leereSpForm = () => {
+    for (const e of $('sp-neu').querySelectorAll('.eigene-form')) e.remove();
+    spForm.replaceWith(spForm = formAuswahl('', null, 'Form des neuen Medikaments'));
+  };
+  leereSpForm();
+
   $('sp-ok').addEventListener('click', () => {
     const name = $('sp-name').value.trim();
     if (!name) { $('sp-name').focus(); return; }
+    const aenderung = {};
+    if (spForm.value) aenderung.form = spForm.value;
+    if ($('sp-notiz').value.trim()) aenderung.notiz = $('sp-notiz').value.trim();
     $('sp-name').value = '';
+    $('sp-notiz').value = '';
+    leereSpForm();
     sicher(async () => {
       await merkeVorlage(name);
+      if (Object.keys(aenderung).length) {
+        info = mitInfo(info, name, aenderung);
+        await speichereEinstellung('medInfo', info);
+      }
       zeichne();
     }, `${name} hinzugefügt`);
+  });
+
+  // Liste aus Foto oder PDF: Text per Live Text kopieren, hier einfügen, Vorschau prüfen, übernehmen.
+  let funde = [];
+  const bekannt = (name) => vorlagen.some((v) => gleicherName(v, name)) || laufend().some((m) => gleicherName(m.name, name));
+  function zeichneVorschau() {
+    const box = $('liste-vorschau');
+    box.textContent = '';
+    funde = liesMedikamentenliste($('liste-text').value).map((f) => ({ ...f, an: !bekannt(f.name) }));
+    for (const f of funde) {
+      const zeile = el('label', 'haekchen');
+      const haken = el('input');
+      haken.type = 'checkbox';
+      haken.checked = f.an;
+      haken.disabled = bekannt(f.name);
+      haken.addEventListener('change', () => { f.an = haken.checked; zaehle(); });
+      const text = el('span', '', f.name);
+      const zusatz = [f.form, bekannt(f.name) ? 'schon in der Liste' : ''].filter(Boolean).join(' · ');
+      if (zusatz) text.append(' ', el('small', '', `(${zusatz})`));
+      zeile.append(haken, text);
+      box.appendChild(zeile);
+    }
+    zaehle();
+  }
+  function zaehle() {
+    const n = funde.filter((f) => f.an).length;
+    $('liste-ok').hidden = !funde.length;
+    $('liste-ok').disabled = !n;
+    $('liste-ok').textContent = n === 1 ? '1 Medikament übernehmen' : `${n} Medikamente übernehmen`;
+  }
+  $('liste-auf').addEventListener('click', () => {
+    const feld = $('liste-neu');
+    feld.hidden = !feld.hidden;
+    $('liste-auf').setAttribute('aria-expanded', !feld.hidden);
+    if (!feld.hidden) $('liste-text').focus();
+  });
+  $('liste-text').addEventListener('input', zeichneVorschau);
+  $('liste-ok').addEventListener('click', () => {
+    const gewaehlt = funde.filter((f) => f.an);
+    if (!gewaehlt.length) return;
+    sicher(async () => {
+      for (const f of gewaehlt) {
+        vorlagen = mitVorlage(vorlagen, f.name);
+        if (f.form && !infoVon(info, f.name).form) info = mitInfo(info, f.name, { form: f.form });
+      }
+      await speichereEinstellung('vorlagen', vorlagen);
+      await speichereEinstellung('medInfo', info);
+      $('liste-text').value = '';
+      zeichneVorschau();
+      $('liste-neu').hidden = true;
+      $('liste-auf').setAttribute('aria-expanded', false);
+      zeichne();
+    }, gewaehlt.length === 1 ? `${gewaehlt[0].name} übernommen` : `${gewaehlt.length} Medikamente übernommen`);
   });
 
   function zeichneVerlauf() {

@@ -190,9 +190,22 @@
       <section class="karte hell" aria-labelledby="t-vorlagen">
         <h3 id="t-vorlagen">Alle Medikamente</h3>
         <p>Stern: erscheint unter „Heute" bei „+ Einzelne Einnahme" direkt, die übrigen über „Weitere". Form und Notiz gehören zum Medikament und erscheinen bei jeder Einnahme wieder.</p>
-        <div class="reihe">
-          <input type="text" id="sp-name" placeholder="Neues Medikament: Name und Dosis" aria-label="Neues Medikament, Name und Dosis" autocomplete="off">
-          <button class="bearb" id="sp-ok">Hinzufügen</button>
+        <div class="feld" id="sp-neu">
+          <label class="beschriftet">Neues Medikament: Name und Dosis
+            <input type="text" id="sp-name" placeholder="z. B. Ibuprofen 400 mg" autocomplete="off">
+          </label>
+          <label class="zeile mitte">Form <select id="sp-form"></select></label>
+          <label class="beschriftet">Notiz (optional), erscheint bei jeder Einnahme
+            <input type="text" id="sp-notiz" placeholder="z. B. bei starken Krämpfen" autocomplete="off">
+          </label>
+          <button class="breit dunkel" id="sp-ok">Hinzufügen</button>
+        </div>
+        <button class="breit" id="liste-auf" aria-expanded="false">Liste aus Foto oder PDF einfügen</button>
+        <div class="feld" id="liste-neu" hidden>
+          <p class="hinweis">Foto oder PDF öffnen, den Text markieren (im Foto über das Live-Text-Symbol) und „Kopieren“ wählen. Dann hier lange tippen und „Einsetzen“. Pro Zeile ein Medikament; Zeilen, die keine Medikamente sind, einfach abwählen.</p>
+          <textarea id="liste-text" aria-label="Kopierte Medikamentenliste" placeholder="Ibuprofen 400 mg Filmtabletten&#10;Magnesium 300 mg&#10;…"></textarea>
+          <div class="liste" id="liste-vorschau"></div>
+          <button class="breit dunkel" id="liste-ok" hidden>Übernehmen</button>
         </div>
         <div class="liste" id="vorlagen-liste"></div>
       </section>

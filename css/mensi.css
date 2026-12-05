@@ -297,3 +297,8 @@ label.beschriftet input { color: var(--tinte); font-size: 16px; }
 @keyframes von-rechts { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes anschlag { 40% { transform: translateX(-10px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #ansicht-heute.von-links, #ansicht-heute.von-rechts, #ansicht-heute.anschlag { animation: none; } }
+
+/* Eingaben in der hellen Karte „Alle Medikamente": ohne eigenen Kasten, Felder wie bei den Einträgen */
+#sp-neu, #liste-neu { background: none; padding: 0; }
+#sp-neu input[type="text"] { background: var(--creme); }
+#liste-vorschau label.haekchen small { color: var(--tinte-weich); }

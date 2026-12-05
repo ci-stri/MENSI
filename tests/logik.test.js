@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   leererSchmerz, waehleStaerke, schalteSchmerzfrei, schalteInListe, aendereDauer,
-  istLeer, staerkeText, dauerText, tagesSchluessel, plusTage,
+  istLeer, staerkeText, dauerText, tagesSchluessel, plusTage, liesMedikamentenliste,
 } from '../js/logik.js';
 
 test('ein Tap setzt eine einzelne Stärke', () => {
@@ -61,4 +61,13 @@ test('Dauer bleibt zwischen offen und ganzem Tag', () => {
 test('Tagesschlüssel nutzt das lokale Datum, auch über Monatsgrenzen', () => {
   assert.equal(tagesSchluessel(new Date(2026, 10, 14, 23, 59)), '2026-11-14');
   assert.equal(tagesSchluessel(plusTage(new Date(2026, 10, 1), -1)), '2026-10-31');
+});
+
+test('Medikamentenliste: Zeilen, Aufzählungen, Überschriften, Formen, Doppelte', () => {
+  const text = 'Medikamente:\n• Ibuprofen 400 mg Filmtabletten\n2) Magnesium 300 mg\n\n12.03.2026\n- ibuprofen 400 MG filmtabletten\nSeite 1 von 2\nNovalgin Tropfen';
+  assert.deepEqual(liesMedikamentenliste(text), [
+    { name: 'Ibuprofen 400 mg Filmtabletten', form: 'Tablette' },
+    { name: 'Magnesium 300 mg', form: '' },
+    { name: 'Novalgin Tropfen', form: 'Tropfen' },
+  ]);
 });
